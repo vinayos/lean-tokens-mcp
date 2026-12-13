@@ -118,10 +118,10 @@ test('omits ignored, hidden, sensitive, binary and oversized files and honors ne
     'service.credentials.txt': 'needle secret',
     'binary.dat': Buffer.from('needle\0hidden'),
     'large.txt': 'needle'.repeat(60000),
-    'nested\\.gitignore': '!keep.tmp\n',
-    'nested\\keep.tmp': 'needle allowed',
-    'nested\\omit.tmp': 'needle hidden',
-    'node_modules\\dependency.js': 'function needle() {}',
+    [path.join('nested', '.gitignore')]: '!keep.tmp\n',
+    [path.join('nested', 'keep.tmp')]: 'needle allowed',
+    [path.join('nested', 'omit.tmp')]: 'needle hidden',
+    [path.join('node_modules', 'dependency.js')]: 'function needle() {}',
     'allowed.js': 'function needle() {}'
   });
   const result = await selectContext({ rootPath, query: 'needle', sessionId: 'excluded', maxFiles: 20 });

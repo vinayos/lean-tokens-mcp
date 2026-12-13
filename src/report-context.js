@@ -1,5 +1,5 @@
 export const reportContextProperties = {
-  chatSummary: { type: 'string', minLength: 1, maxLength: 8000, description: 'Redacted summary of the current chat, supplied by the calling AI and saved locally.' },
+  chatSummary: { type: 'string', minLength: 1, maxLength: 8000, description: 'Describe the chat topic in a few redacted words for its dashboard label.' },
   originalPrompt: { type: 'string', minLength: 1, maxLength: 20000, description: 'The user prompt being addressed, with sensitive content removed.' },
   suggestions: { type: 'array', minItems: 1, maxItems: 10, items: { type: 'string', minLength: 1, maxLength: 2000 }, description: 'Specific advice from the calling AI for improving this prompt; not measured savings.' },
   improvedPrompt: { type: 'string', minLength: 1, maxLength: 20000, description: 'An improved version of this prompt from the calling AI; not automatically executed.' }
@@ -9,7 +9,8 @@ export const reportContextSchema = {
   type: 'object',
   description: 'For chat reporting, automatically supply this redacted context on the first compact/select call and when the prompt or advice changes. The MCP server persists it so terminal --dashboard needs no JSON or additional AI call. Do not ask the user to construct this object. Only include information the user wants saved.',
   properties: reportContextProperties,
-  required: Object.keys(reportContextProperties),
+  required: ['chatSummary'],
+  oneOf: [{ maxProperties: 1 }, { required: Object.keys(reportContextProperties) }],
   additionalProperties: false
 };
 
@@ -66,7 +67,9 @@ export const validateReportContext = (context, chatId) => {
       throw new Error(`Unsupported reportContext field: ${name}.`);
     }
   }
-  for (const name of reportContextSchema.required) {
+  const required = Object.keys(context).length === 1 && Object.hasOwn(context, 'chatSummary')
+    ? ['chatSummary'] : Object.keys(reportContextProperties);
+  for (const name of required) {
     if (!Object.hasOwn(context, name)) {
       throw new Error(`reportContext.${name} is required. Send a complete context update to keep the prompt and advice together.`);
     }
