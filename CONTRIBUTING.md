@@ -3,6 +3,15 @@
 Bug reports, documentation improvements, and focused pull requests are welcome.
 Contributions are distributed under the project's [MIT license](./LICENSE).
 
+## Submit changes
+
+Open a pull request from a branch or fork targeting `main`. Direct pushes to
+`main` are blocked. Every pull request needs approval from `@vinayos`, the
+repository's [code owner](./.github/CODEOWNERS). Changes pushed after approval
+need a fresh review. The rule has no bypass: GitHub does not let authors approve
+their own pull requests, so another contributor must open changes that
+`@vinayos` needs to approve.
+
 ## Develop and test
 
 Use Node.js 20 or newer (a currently supported LTS release is recommended) and npm.
@@ -42,17 +51,18 @@ repository. Making source public does not automatically publish an npm package.
    Allow direct `npm publish`. The workflow uses GitHub-hosted runners, Node 24,
    and OIDC (`id-token: write`); it does not use an `NPM_TOKEN` secret.
    See [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/).
-4. For subsequent releases, from a clean Git checkout on the release branch:
+4. For subsequent releases, have a contributor bump the version on a separate
+   branch with `npm version patch --no-git-tag-version` (or `minor` or `major`),
+   then commit the manifest and lockfile and open a pull request. Once
+   `@vinayos` has approved the pull request and it has merged, tag the merged
+   commit on `main`, using its SHA and the version in the manifest:
 
    ```sh
-   npm version patch
-   git push
-   git push origin --tags
+   git switch main
+   git pull --ff-only
+   git tag vX.Y.Z MERGED_COMMIT_SHA
+   git push origin vX.Y.Z
    ```
-
-   Review pending tags before pushing them. Use `minor` or `major` instead of
-   `patch` when appropriate. The version command updates the manifest and
-   lockfile, commits them, and creates a `vX.Y.Z` tag.
 
 The [release workflow](./.github/workflows/release.yml) rejects tags that do not
 match the package version, runs tests, publishes to npm, then creates a GitHub
