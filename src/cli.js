@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { fileURLToPath } from 'node:url';
-import { generateDashboard } from './dashboard.js';
+import { generateDashboard, resetHistory } from './dashboard.js';
 import { metricPaths, readMetrics, summarizeMetrics } from './metrics.js';
 import { runServer, serverInfo } from './server.js';
 
@@ -14,6 +14,7 @@ With no options, starts the MCP server over standard input/output.
   --config-vscode  Print editor-managed VS Code config (.vscode/mcp.json)
   --summary    Print estimated token savings
   --dashboard  Generate cumulative and per-chat reports using saved chat details
+  --reset-history  Permanently delete local metrics, report history, and generated HTML
   --paths      Print the local metrics and dashboard paths`;
 
 const printJson = value => process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
@@ -52,6 +53,10 @@ if (extra.length) {
       break;
     case '--summary':
       printJson(summarizeMetrics(readMetrics()));
+      break;
+    case '--reset-history':
+      resetHistory();
+      process.stdout.write('Cleared local metrics, dashboard history, and generated HTML.\n');
       break;
     case '--paths':
       printJson(metricPaths);

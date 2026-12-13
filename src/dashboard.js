@@ -15,7 +15,13 @@ const escapeHtml = text => String(text)
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const number = value => value.toLocaleString('en-US');
 const digest = metrics => createHash('sha256').update(JSON.stringify(metrics)).digest('hex');
-const scopeLabel = report => report.chatId === null ? 'All chats snapshot' : report.chatId;
+const chatLabel = (chatId, summary) => {
+  if (chatId == null) return 'Chat ID not recorded';
+  if (!summary) return `${chatId} - No summary supplied`;
+  const words = summary.trim().split(/\s+/);
+  return `${chatId} - ${words.slice(0, 8).join(' ')}${words.length > 8 ? '...' : ''}`;
+};
+const scopeLabel = report => report.chatId === null ? 'All chats snapshot' : chatLabel(report.chatId, report.chatSummary);
 const savedLabel = summary => summary.afterTokens > summary.beforeTokens
   ? `${number(summary.afterTokens - summary.beforeTokens)} overhead`
   : `${number(summary.savedTokens)} saved`;
@@ -87,7 +93,7 @@ const trendChart = history => {
   </svg>`;
 };
 
-const chatChart = metrics => {
+const chatChart = (metrics, contexts) => {
   const groups = new Map();
   for (const metric of metrics) {
     const key = metric.chatId ?? null;
@@ -97,7 +103,7 @@ const chatChart = metrics => {
   const chats = [...groups].map(([chatId, items]) => ({ chatId, ...summarizeMetrics(items) }));
   const maximum = Math.max(1, ...chats.flatMap(chat => [chat.beforeTokens, chat.afterTokens]));
   return chats.length ? chats.map(chat => `<div class="chat-bar">
-    <div class="bar-label"><strong>${escapeHtml(chat.chatId ?? 'Unassigned / legacy')}</strong>
+    <div class="bar-label"><strong>${escapeHtml(chatLabel(chat.chatId, contexts.get(chat.chatId)?.chatSummary))}</strong>
       <span>Calls: ${number(chat.calls)} &middot; ${savedLabel(chat)}</span></div>
     <div class="bar-row"><span>Before</span><div class="track"><div class="fill before-fill" style="width:${chat.beforeTokens / maximum * 100}%"></div></div><b>${number(chat.beforeTokens)}</b></div>
     <div class="bar-row"><span>After</span><div class="track"><div class="fill after-fill" style="width:${chat.afterTokens / maximum * 100}%"></div></div><b>${number(chat.afterTokens)}</b></div>
@@ -131,6 +137,13 @@ const reportCard = (record, index, latest) => `<details class="report" ${latest 
 const renderDashboard = (metrics, history) => {
   const latest = history.at(-1);
   const { summary } = latest;
+  const contexts = new Map(history.map(record => [record.chatId, record]));
+  for (const [index, metric] of metrics.entries()) {
+    const previous = contexts.get(metric.chatId);
+    if (metric.reportContext && index >= (previous?.contextMetricCount ?? previous?.metricCount ?? 0)) {
+      contexts.set(metric.chatId, metric.reportContext);
+    }
+  }
   const generations = [...new Map(history.map(record => [record.generationId ?? record.id, record])).values()];
   const cards = [
     ['Optimization calls', number(summary.calls), 'Across all chats and legacy records'],
@@ -212,17 +225,18 @@ const renderDashboard = (metrics, history) => {
     <section class="panel"><h2>Cumulative token trend</h2><p>Last ${Math.min(12, generations.length)} generations. Snapshots, not additional usage.</p>
       <div class="legend"><span>Before optimization</span><span>After optimization</span></div>${trendChart(generations)}</section>
     <section class="panel"><h2>Before &amp; after by chat</h2><p>All recorded calls, grouped by the chat ID supplied by your client.</p>
-      <div class="legend"><span>Before optimization</span><span>After optimization</span></div><div class="chat-bars">${chatChart(metrics)}</div></section>
+      ${metrics.some(metric => metric.chatId == null) ? '<p class="notice">Some calls were saved without a chat ID. Their conversations and summaries cannot be recovered from token counts. For future calls, have the client send a stable chatId on every compact/select call and reportContext.chatSummary on the first call and when the topic changes.</p>' : ''}
+      <div class="legend"><span>Before optimization</span><span>After optimization</span></div><div class="chat-bars">${chatChart(metrics, contexts)}</div></section>
   </div>
   <section aria-label="Report history"><div class="section-heading"><div><h2>Chat records &amp; prompt improvements</h2>
     <p>Every generation is preserved. Expand a record to see its chat log and advice.</p></div><span class="badge">${number(history.length)} report records</span></div>
     ${history.map((record, index) => reportCard(record, index, index === history.length - 1)).reverse().join('')}
   </section>
   <details class="panel"><summary>Optimization call details (latest 200 of ${number(metrics.length)})</summary>
-    <div class="table-wrap"><table><thead><tr><th>Timestamp</th><th>Chat</th><th>Operation</th><th>Before</th><th>After</th><th>Saved / overhead</th></tr></thead>
-      <tbody>${metrics.slice(-200).reverse().map(item => `<tr><td>${escapeHtml(item.timestamp ?? '')}</td><td>${escapeHtml(item.chatId ?? 'Unassigned / legacy')}</td>
+    <div class="table-wrap"><table><thead><tr><th>Timestamp</th><th>Chat</th><th>Chat summary</th><th>Operation</th><th>Before</th><th>After</th><th>Saved / overhead</th></tr></thead>
+      <tbody>${metrics.slice(-200).reverse().map(item => `<tr><td>${escapeHtml(item.timestamp ?? '')}</td><td>${escapeHtml(item.chatId ?? 'Chat ID not recorded')}</td><td>${escapeHtml(item.reportContext?.chatSummary ?? contexts.get(item.chatId)?.chatSummary ?? 'No summary supplied')}</td>
         <td>${escapeHtml(item.operation ?? item.tool ?? '')}</td><td>${number(item.beforeTokens)}</td><td>${number(item.afterTokens)}</td>
-        <td>${savedLabel(summarizeMetrics([item]))}</td></tr>`).join('') || '<tr><td colspan="6">No optimization calls recorded.</td></tr>'}</tbody></table></div>
+        <td>${savedLabel(summarizeMetrics([item]))}</td></tr>`).join('') || '<tr><td colspan="7">No optimization calls recorded.</td></tr>'}</tbody></table></div>
   </details>
   <footer><p>Estimates cover only content processed by optimize_context, not total model usage, API billing, or guaranteed savings. Report generation and prompt advice do not add optimization calls.</p>
     <p>Global snapshots and per-chat snapshots overlap; never add report totals together. New savings are computed from new calls in that report's scope, not by subtracting clamped cumulative savings.</p>
@@ -231,8 +245,7 @@ const renderDashboard = (metrics, history) => {
 </main></body></html>`;
 };
 
-export const generateDashboard = (input = {}) => {
-  validateInput(input);
+const withDashboardLock = action => {
   fs.mkdirSync(metricPaths.storageDir, { recursive: true });
   const lockPath = path.join(metricPaths.storageDir, 'dashboard.lock');
   let lock;
@@ -244,6 +257,26 @@ export const generateDashboard = (input = {}) => {
     }
     throw error;
   }
+  try {
+    return action();
+  } finally {
+    fs.closeSync(lock);
+    fs.unlinkSync(lockPath);
+  }
+};
+
+export const resetHistory = () => withDashboardLock(() => {
+  for (const file of [metricPaths.dashboardPath, metricPaths.reportsFilePath, metricPaths.metricsFilePath]) {
+    fs.rmSync(file, { force: true });
+  }
+});
+
+export const generateDashboard = (input = {}) => {
+  validateInput(input);
+  return withDashboardLock(() => writeDashboard(input));
+};
+
+const writeDashboard = input => {
   const temporaryPath = path.join(metricPaths.storageDir, `dashboard-${randomUUID()}.tmp`);
   try {
     const metrics = readMetrics();
@@ -298,11 +331,6 @@ export const generateDashboard = (input = {}) => {
       reports: records
     };
   } finally {
-    try {
-      if (fs.existsSync(temporaryPath)) fs.unlinkSync(temporaryPath);
-    } finally {
-      fs.closeSync(lock);
-      fs.unlinkSync(lockPath);
-    }
+    if (fs.existsSync(temporaryPath)) fs.unlinkSync(temporaryPath);
   }
 };

@@ -69,7 +69,7 @@ test('retains every generation, separates interleaved chats, and avoids counting
   const html = fs.readFileSync(first.dashboardPath, 'utf8');
   assert.match(html, /Cumulative token trend/);
   assert.match(html, /Before &amp; after by chat/);
-  assert.match(html, /Unassigned \/ legacy/);
+  assert.match(html, /<td>Chat ID not recorded<\/td><td>No summary supplied<\/td>/);
   assert.match(html, /20 overhead/);
   assert.equal((html.match(/<details class="report"/g) || []).length, 10);
   assert.match(html, /Last 6 generations/);
@@ -89,12 +89,6 @@ test('a separate terminal process automatically loads multiple chats saved by MC
   const cli = fileURLToPath(new URL('../src/cli.js', import.meta.url));
   const env = { ...process.env };
   const { chatId, ...reportContext } = advice;
-  const secondContext = {
-    chatSummary: 'Investigated a build failure.',
-    originalPrompt: 'Fix the build.',
-    suggestions: ['Include the failing job and the first compiler diagnostic.'],
-    improvedPrompt: 'Diagnose the build failure from the first compiler diagnostic and suggest a minimal fix.'
-  };
   const runMcp = requests => {
     const child = spawnSync(process.execPath, [cli], {
       env, encoding: 'utf8', timeout: 15000,
@@ -116,7 +110,7 @@ test('a separate terminal process automatically loads multiple chats saved by MC
   const initialized = runMcp([
     { jsonrpc: '2.0', id: 1, method: 'initialize' },
     optimize(2, chatId, reportContext),
-    optimize(3, 'chat-b', secondContext),
+    optimize(3, 'chat-b', { chatSummary: 'Build & test diagnostics' }),
     optimize(4, chatId)
   ]);
   assert.match(initialized[0].result.instructions, /automatically include.*reportContext/);
@@ -133,7 +127,13 @@ test('a separate terminal process automatically loads multiple chats saved by MC
   assert.equal(a.newSavings.calls, 2);
   assert.equal(a.originalPrompt, advice.originalPrompt);
   assert.deepEqual(a.suggestions, advice.suggestions);
-  assert.equal(b.originalPrompt, secondContext.originalPrompt);
+  assert.equal(b.originalPrompt, undefined);
+  assert.equal(b.chatSummary, 'Build & test diagnostics');
+  const html = fs.readFileSync(first.dashboardPath, 'utf8');
+  assert.match(html, /<th>Chat<\/th><th>Chat summary<\/th>/);
+  assert.match(html, /<td>chat-b<\/td><td>Build &amp; test diagnostics<\/td>/);
+  assert.match(html, /<strong>chat-b - Build &amp; test diagnostics<\/strong>/);
+  assert.equal(html.split(`<td>chat-a</td><td>${reportContext.chatSummary}</td>`).length - 1, 2);
   assert.equal(b.newSavings.calls, 1);
   assert.match(fs.readFileSync(first.dashboardPath, 'utf8'), /Context last supplied:/);
   const repeat = terminal();
@@ -149,7 +149,7 @@ test('a separate terminal process automatically loads multiple chats saved by MC
   assert.equal(newA.newSavings.calls, 1);
   assert.equal(newA.originalPrompt, updated.originalPrompt);
   assert.deepEqual(newA.suggestions, updated.suggestions);
-  assert.equal(third.reports.find(report => report.chatId === 'chat-b').originalPrompt, secondContext.originalPrompt);
+  assert.equal(third.reports.find(report => report.chatId === 'chat-b').chatSummary, b.chatSummary);
   assert.equal(history()[1].originalPrompt, advice.originalPrompt);
 });
 

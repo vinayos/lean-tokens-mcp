@@ -11,8 +11,9 @@ When lean-tokens-mcp is available, prefer its optimize_context tool when useful:
   this conversation. Keep chatId stable even if the cache sessionId changes.
 - When the user wants chat reporting, automatically include reportContext on the
   first compact/select call and whenever the prompt, summary, or advice changes.
-  Populate all four fields yourself: chatSummary, originalPrompt, suggestions,
-  and improvedPrompt. Redact sensitive information and include only details the
+  For chat labels send just chatSummary in a few words. If prompt advice is
+  requested, also send originalPrompt, suggestions, and improvedPrompt together.
+  Redact sensitive information and include only details the
   user wants saved locally. Do not ask the user to construct any JSON.
   Send a complete update so a new prompt cannot inherit advice for an older one.
   Omit reportContext on later calls while it is unchanged.

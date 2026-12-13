@@ -278,11 +278,13 @@ to handle the data handoff, not ask you to construct JSON:
 
 1. Use a unique, stable `chatId` on `compact` and `select` calls.
 2. Attach `reportContext` on the first call and whenever the prompt, summary, or
-   advice changes. It contains `chatSummary`, `originalPrompt`, `suggestions`,
-   and `improvedPrompt`, written and redacted by the calling AI.
+   advice changes. For a dashboard label, send just `chatSummary`: a few redacted
+   words describing the task. Expand **Optimization call details** to see the ID
+   under **Chat** and the full description under **Chat summary**. For prompt advice, also send `originalPrompt`, `suggestions`,
+   and `improvedPrompt` together.
 3. The MCP server validates and saves that bundle alongside the optimization
-   metric. Later calls can omit an unchanged bundle. A context update must
-   contain all four fields so new prompts do not inherit old advice.
+   metric. Later calls can omit an unchanged bundle but must repeat the ID for
+   attribution. A summary-only update does not carry forward previous advice.
 4. The terminal command automatically reuses the latest saved bundle for each
    chat. Details from earlier explicit dashboard calls can also be reused.
    The report labels when context was last supplied; generating HTML does not
@@ -318,7 +320,7 @@ report shows overhead rather than pretending that savings occurred. Generating
 reports never adds optimization calls or savings.
 
 **Existing metrics are preserved:** calls without `chatId` appear as
-**Unassigned / legacy**; the server will not guess which chat they belong to.
+**Chat ID not recorded**; the server will not guess which chat they belong to.
 Matching a cache `sessionId` alone does not attribute metrics to a chat.
 
 With no arguments (including `--dashboard`), each generation appends one
@@ -402,10 +404,11 @@ until you remove them, and report history is not capped. Selected source section
 are cached only in server memory unless a client explicitly includes their text
 in reporting metadata.
 
-For a fresh start, stop running server/generator processes and archive or remove
-both `metrics.jsonl` and `dashboard-history.jsonl` together, plus `dashboard.html`
-if it contains information you want removed. Removing only the HTML does not
-erase saved chat details. Reports detect edited/truncated prior metrics and fail
+For a fresh start, stop running server/generator processes and run
+`lean-tokens-mcp --reset-history`. This permanently deletes the current user's
+local metrics, report history for all chats, and generated HTML. Back up these
+files first if needed. Totals return to zero; use `--dashboard` to generate a
+new report. Reports detect edited/truncated prior metrics and fail
 explicitly rather than silently double-counting them. Malformed metric or history
 records also produce explicit errors; restore a valid backup before retrying.
 

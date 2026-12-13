@@ -66,3 +66,27 @@ test('CLI help explains setup and rejects ambiguous or unknown options', () => {
     assert.match(result.stderr, /Run lean-tokens-mcp --help/);
   }
 });
+
+test('--reset-history clears dashboard data only and allows a fresh report', () => {
+  const run = flag => {
+    const result = spawnSync(process.execPath, [cliPath, flag], options);
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+  };
+  const { storageDir, metricsFilePath, dashboardPath, reportsFilePath } = JSON.parse(run('--paths'));
+  assert.equal(path.dirname(storageDir), temporary);
+  fs.mkdirSync(storageDir);
+  fs.writeFileSync(metricsFilePath, '{"beforeTokens":40,"afterTokens":10,"chatId":"old-chat"}\n');
+  fs.writeFileSync(path.join(storageDir, 'keep.txt'), 'keep');
+  assert.equal(JSON.parse(run('--dashboard')).summary.savedTokens, 30);
+  run('--reset-history');
+  run('--reset-history');
+  for (const file of [metricsFilePath, reportsFilePath, dashboardPath]) {
+    assert.equal(fs.existsSync(file), false);
+  }
+  assert.equal(fs.readFileSync(path.join(storageDir, 'keep.txt'), 'utf8'), 'keep');
+  const report = JSON.parse(run('--dashboard'));
+  assert.equal(report.reportCount, 1);
+  assert.equal(report.summary.calls, 0);
+  assert.equal(report.summary.savedTokens, 0);
+});

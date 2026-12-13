@@ -14,7 +14,7 @@ export const serverInfo = {
 const tools = [
   {
     name: 'optimize_context',
-    description: 'Optimize context: compact noisy text, select relevant local code/text with session cache reuse, or resolve cached identifiers. Estimates savings, not API usage. For chat reporting, automatically attach chatId and reportContext on the first compact/select call and when the prompt/advice changes; the server saves them for terminal dashboard generation. The user should not construct report JSON.',
+    description: 'Optimize context: compact noisy text, select relevant local code/text with session cache reuse, or resolve cached identifiers. Estimates savings, not API usage. For dashboard labels, send the same unique chatId on every compact/select call. Include reportContext.chatSummary in a few redacted words on the first call and when the topic changes. Only include prompt and advice fields when requested.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -111,7 +111,7 @@ const handleRequest = async request => {
     successResult(id, {
       protocolVersion: '2024-11-05',
       serverInfo,
-      instructions: 'When the user wants chat reporting, automatically include a unique stable chatId and a complete redacted reportContext in the first optimize_context compact/select call, and update reportContext when the prompt or advice changes. Supply the current originalPrompt, chatSummary, tailored suggestions, and improvedPrompt yourself; do not ask the user to construct JSON. Include only information the user wants saved locally, never automatically copy a full transcript. Subsequent calls may omit an unchanged reportContext. The terminal --dashboard command and no-argument generate_optimization_dashboard load these saved details without another AI call. Do not claim access to conversations or advice that was never sent.',
+      instructions: 'For chat reporting, automatically include the same unique chatId on every optimize_context compact/select call and reportContext.chatSummary on the first call and whenever the topic changes. Use a few redacted words. If prompt advice is requested, also send originalPrompt, suggestions and improvedPrompt together. Only include information the user wants saved locally. Never copy a full transcript or ask the user to construct JSON. The terminal --dashboard command loads saved details without another AI call.',
       capabilities: {
         tools: {}
       }
