@@ -1,0 +1,10 @@
+DEBUG boot sequence start
+DEBUG loading module auth
+INFO service started on port 8080
+TRACE health check ping
+WARN retrying request to /api/tests after timeout
+ERROR failed to create execution job at execution.ts:57
+HTTP 500 from /api/execution/jobs
+stack trace line 1
+stack trace line 2
+DEBUG heartbeat

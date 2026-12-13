@@ -1,0 +1,10 @@
+{
+  "name": "optimize_context",
+  "arguments": {
+    "operation": "compact",
+    "content": "DEBUG boot sequence start\nDEBUG loading module auth\nINFO service started on port 8080\nTRACE health check ping\nWARN retrying request to /api/tests after timeout\nERROR failed to create execution job at execution.ts:57\nHTTP 500 from /api/execution/jobs\nstack trace line 1\nstack trace line 2\nDEBUG heartbeat",
+    "maxLines": 5,
+    "keepPatterns": ["error", "http 500", "warn"],
+    "dropPatterns": ["^debug", "^trace"]
+  }
+}

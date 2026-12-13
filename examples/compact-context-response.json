@@ -1,0 +1,10 @@
+{
+  "operation": "compact",
+  "reducedContent": "WARN retrying request to /api/tests after timeout\nERROR failed to create execution job at execution.ts:57\nHTTP 500 from /api/execution/jobs\nINFO service started on port 8080\nstack trace line 1",
+  "beforeTokens": 76,
+  "afterTokens": 48,
+  "savedTokens": 28,
+  "reductionPercent": 36.84,
+  "beforeLines": 10,
+  "afterLines": 5
+}

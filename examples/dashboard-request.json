@@ -1,0 +1,11 @@
+{
+  "chatId": "auth-investigation-2026-12-13",
+  "chatSummary": "Investigated an expired-token error. Selected the refresh handler and compacted redacted diagnostic logs.",
+  "originalPrompt": "Fix the login issue.",
+  "suggestions": [
+    "Name the failing endpoint and the expected versus observed behavior.",
+    "Include one redacted error example rather than the full log.",
+    "Ask for a focused verification test and a concise explanation."
+  ],
+  "improvedPrompt": "Investigate why POST /login fails after the access token expires. Inspect the refresh handler using the provided redacted error. Propose a minimal fix, add a focused test, and summarize the cause and verification results."
+}

@@ -1,0 +1,53 @@
+{
+  "name": "@vinay-projects/lean-tokens-mcp",
+  "version": "0.1.0",
+  "description": "Local MCP server for focused code context, log compaction, and estimated token savings",
+  "private": false,
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "src",
+    "examples",
+    "README.md",
+    "CONTRIBUTING.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "mcp",
+    "copilot",
+    "context-optimization",
+    "token",
+    "context",
+    "dashboard"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vinayos/lean-tokens-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/vinayos/lean-tokens-mcp/issues"
+  },
+  "homepage": "https://github.com/vinayos/lean-tokens-mcp#readme",
+  "bin": {
+    "lean-tokens-mcp": "./src/cli.js"
+  },
+  "scripts": {
+    "start:lean-tokens-mcp": "node ./src/cli.js",
+    "dashboard:lean-tokens-mcp": "node ./src/cli.js --dashboard",
+    "summary:lean-tokens-mcp": "node ./src/cli.js --summary",
+    "test": "node --test ./test/compact.test.js ./test/context.test.js ./test/cli.test.js ./test/dashboard.test.js",
+    "pack:check": "npm pack --dry-run"
+  },
+  "dependencies": {
+    "ignore": "^7.0.5",
+    "@repomix/tree-sitter-wasms": "^0.1.17",
+    "web-tree-sitter": "~0.25.10"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

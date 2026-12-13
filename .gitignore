@@ -1,0 +1,9 @@
+node_modules/
+*.log
+.DS_Store
+npm-debug.log*
+*.tgz
+.env
+.env.*
+!.env.example
+.lean-tokens-mcp/
